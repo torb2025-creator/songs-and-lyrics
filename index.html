@@ -62,8 +62,6 @@ h2{font-size:17px;margin:22px 0 10px}
 footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-top:1px solid var(--hair);padding-top:14px}
   .btn.primary{display:inline-block;padding:12px 18px;border-radius:12px;background:var(--purple);color:#fff;text-decoration:none;font-weight:700}
   .btn.primary:active{opacity:.85}
-.go.full{width:100%;margin-top:12px;background:var(--purple)}
-.go.full[disabled]{opacity:.6}
 </style>
 </head>
 <body>
@@ -91,15 +89,16 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
       <div class="title" id="pTitle" dir="auto"></div>
       <div class="artist" id="pArtist" dir="auto"></div>
       <div id="ytBox" class="hidden"></div>
-      <div class="controls">
-        <button class="go" id="playBtn">شغّل</button>
-        <span class="time" id="pTime">0:00 / 0:30</span>
+      <div id="previewBox" class="hidden">
+        <div class="controls">
+          <button class="go" id="playBtn">شغّل</button>
+          <span class="time" id="pTime">0:00 / 0:30</span>
+        </div>
+        <div class="bar"><span id="pBar"></span></div>
+        <p class="fine" id="pNote"></p>
       </div>
-      <div class="bar"><span id="pBar"></span></div>
-      <p class="fine" id="pNote"></p>
-      <button class="go full" id="fullBtn" type="button">شغّل الأغنية كاملة من يوتيوب (حوالي ١٥ ميجا)</button>
       <p class="fine" id="fullNote"></p>
-      <a class="link" id="ytLink" target="_blank" rel="noreferrer noopener">أو افتحها على يوتيوب في نافذة لوحدها</a>
+      <a class="link" id="ytLink" target="_blank" rel="noreferrer noopener">افتحها على يوتيوب في نافذة لوحدها</a>
     </div>
 
     <div id="lyricsBox" class="hidden">
@@ -120,10 +119,7 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     <h2 id="resultsHead" class="hidden"></h2>
     <ul class="list" id="results"></ul>
 
-    <div class="note" id="howto">
-      <b>إزاي تستخدمها</b>
-      اكتب اسم الأغنية أو المطرب واضغط «دوّر»، بعدين دوس على الأغنية. هتسمع المقطع الرسمي وتشوف الكلمات كاملة على الشاشة.
-    </div>
+    <div class="note" id="howto">اكتب اسم الأغنية أو المطرب، اضغط «دوّر»، وبعدين دوس على الأغنية: هتسمعها والكلمات تحتها.</div>
   </section>
 
   <section id="quran" class="hidden">
@@ -152,7 +148,7 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     <ul class="list surah-list" id="surahs"></ul>
   </section>
 
-  <footer>اتعمل في ١٩ ديسمبر ٢٠٢٦. المقاطع الرسمية من كتالوج ديزر، الكلمات من مكتبات مفتوحة، والقرآن من مصحف إلكتروني مفتوح. مفيش تسجيل ولا دفع، والصفحة مش بتحمّل صور ولا فيديو.</footer>
+  <footer>الأغاني من يوتيوب، الكلمات من مكتبات مفتوحة، والقرآن من مصحف إلكتروني مفتوح.</footer>
 </div>
 
 <script>
@@ -188,6 +184,8 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
   }
 
   function mountYouTube(videoId, track) {
+    $('fullNote').textContent = '';
+    show($('previewBox'), false);
     const box = document.getElementById('ytBox');
     box.innerHTML = '';
     const frame = document.createElement('iframe');
@@ -461,40 +459,25 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     }
   }
 
-  // Nothing from YouTube loads until she asks: the preview and the lyrics are
-  // the default, and the full song is one tap with its cost written on it.
+  // The full song plays by default, the lyrics sit under it.
   function resetFull(track) {
-    const btn = $('fullBtn');
-    btn.disabled = false;
-    btn.classList.remove('hidden');
-    btn.textContent = 'شغّل الأغنية كاملة من يوتيوب (حوالي ١٥ ميجا)';
-    $('fullNote').textContent = 'المقطع اللي فوق ٣٠ ثانية وخفيف. الأغنية الكاملة بتشغّل مشغّل يوتيوب، وده بياخد حوالي ١٥ ميجا من النت.';
+    $('fullNote').textContent = '';
+    show($('previewBox'), false);
     $('ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(track.artist + ' ' + track.title);
   }
 
-  async function loadFullSong() {
-    const track = currentTrack;
-    if (!track) return;
-    const btn = $('fullBtn');
-    btn.disabled = true;
-    btn.textContent = 'بجيب الأغنية الكاملة…';
-    $('fullNote').textContent = '';
-    let yt = null;
-    try {
-      yt = await resolveYouTube(track);
-    } catch (e) { yt = null; }
-    if (!currentTrack || currentTrack.id !== track.id) return;
-    if (!yt) {
-      btn.disabled = false;
-      btn.textContent = 'شغّل الأغنية كاملة من يوتيوب (حوالي ١٥ ميجا)';
-      $('fullNote').textContent = 'مش لاقي الأغنية الكاملة دلوقتي. جرّب تاني، أو افتحها على يوتيوب من اللينك تحت.';
-      return;
-    }
-    track.ytTitle = (yt.title || '') + (yt.channel ? ' ' + yt.channel : '');
-    mountYouTube(yt.videoId, track);
-    btn.classList.add('hidden');
-    $('fullNote').textContent = 'الأغنية الكاملة شغالة من يوتيوب. ده بيستخدم نت أكتر من المقطع.';
-    retryLyrics(track);
+  function playFull(track) {
+    resolveYouTube(track).then((yt) => {
+      if (!yt || !currentTrack || currentTrack.id !== track.id) return;
+      track.ytTitle = (yt.title || '') + (yt.channel ? ' ' + yt.channel : '');
+      mountYouTube(yt.videoId, track);
+      retryLyrics(track);
+    }).catch(() => {
+      if (!currentTrack || currentTrack.id !== track.id) return;
+      show($('player'), true);
+      show($('previewBox'), true);
+      $('fullNote').textContent = 'الأغنية الكاملة مش راضية تشتغل دلوقتي. المقطع القصير تحت، والكلمات موجودة.';
+    });
   }
 
   function paintLyrics(track) {
@@ -508,7 +491,8 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
         show($('lyricsNone'), false);
         const src = $('lyricsSrc');
         src.textContent = '';
-        src.append('الكلمات من ' + got.source);
+        if (got.source !== 'Megalobiz') { show(src, false); return; }
+        src.append('الكلمات من ');
         if (got.url) {
           const a = document.createElement('a');
           a.className = 'link';
@@ -547,7 +531,7 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
 
   // small hook so the lyric chain can be checked without the microphone-free UI
   window.__lyrics = { fetchLyrics, lyricCache };
-  window.__music = { select: (t) => selectTrack(t), full: () => loadFullSong() };
+  window.__music = { select: (t) => selectTrack(t) };
 
   function selectTrack(track) {
     currentTrack = track;
@@ -579,8 +563,8 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     }
     document.getElementById('ytBox').innerHTML = '';
     document.getElementById('ytBox').classList.add('hidden');
-    startTrack(track);
     resetFull(track);
+    playFull(track);
     paintLyrics(track);
   }
 
@@ -640,7 +624,6 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     }
   }
 
-  $('fullBtn').addEventListener('click', loadFullSong);
   $('searchBtn').addEventListener('click', () => runSearch());
   $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });
   ['عمرو دياب', 'فيروز', 'Adele'].forEach((s) => {
