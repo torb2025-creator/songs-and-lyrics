@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6C3FB5">
+<title>أغاني وكلماتها</title>
+<style>
+:root{--ink:#251f21;--ink2:#585254;--ink4:#a9a5a6;--hair:#eae9ea;--teal:#3f7f70;--red:#c62a36;--purple:#6C3FB5;--page:#fff;--soft:#f6f3f2}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Noto Naskh Arabic","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:16px;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.icon{width:46px;height:46px;border-radius:12px;flex:0 0 46px;display:block}
+h1{font-size:22px;line-height:1.3;margin:0}
+.sub{color:var(--ink2);font-size:14px;line-height:1.7;margin:10px 0 16px}
+.tabs{display:flex;gap:26px;border-bottom:1px solid var(--hair);margin-bottom:16px}
+.tab{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:0;min-height:44px;font:inherit;font-size:15px;color:var(--ink2);cursor:pointer}
+.tab[aria-selected="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--teal)}
+label{display:block;font-size:13px;color:var(--ink2);margin-bottom:8px}
+.row{display:flex;gap:8px}
+input[type=search]{flex:1;min-width:0;height:46px;padding:0 14px;border:1px solid var(--hair);border-radius:10px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+input[type=search]:focus{outline:2px solid var(--teal);outline-offset:1px}
+button.go{height:46px;padding:0 18px;border:0;border-radius:10px;background:var(--ink);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button.go:disabled{background:var(--ink4);cursor:default}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--hair);background:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;min-height:40px}
+.err{color:var(--red);font-size:14px;line-height:1.7;margin:10px 0 0}
+.fine{color:var(--ink2);font-size:13px;line-height:1.7;margin:10px 0 0}
+.card{border:1px solid var(--hair);border-radius:16px;padding:16px;margin:14px 0 18px}
+.title{font-weight:700;font-size:18px;line-height:1.4}
+.artist{color:var(--ink2);font-size:14px;margin-top:2px}
+.controls{display:flex;align-items:center;gap:12px;margin-top:14px}
+.time{color:var(--ink2);font-size:13px;font-variant-numeric:tabular-nums;direction:ltr}
+.bar{height:4px;background:var(--hair);border-radius:99px;margin-top:12px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--teal);transition:width .2s linear}
+.link{display:inline-block;margin-top:10px;color:var(--ink);font-weight:700;font-size:14px}
+ul.list{list-style:none;margin:0;padding:0}
+ul.list li+li{border-top:1px solid var(--hair)}
+.item{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 0;background:none;border:0;font:inherit;color:inherit;text-align:start;cursor:pointer}
+.item[aria-current="true"] .it{color:var(--teal)}
+.it{font-weight:700;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.isub{color:var(--ink2);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.itext{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.play{color:var(--ink4);font-size:12px}
+.lyrics{white-space:pre-wrap;font-size:17px;line-height:2;padding:16px;border:1px solid var(--hair);border-radius:12px}
+h2{font-size:17px;margin:22px 0 10px}
+.note{border:1px solid var(--hair);background:var(--soft);border-radius:12px;padding:14px;font-size:14px;line-height:1.8;margin:12px 0}
+.note b{display:block;margin-bottom:4px}
+.surahhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.surahhead .title{font-size:18px}
+.ghost{background:none;border:1px solid var(--hair);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;min-height:40px}
+.qbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.mushaf{font-size:21px;line-height:2.2;margin-top:14px}
+.ayah{cursor:pointer;border-radius:8px;padding:2px 4px}
+.ayah.cur{background:#eef5f2;box-shadow:inset 0 0 0 1px rgba(63,127,112,.35)}
+.num{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;margin:0 5px;border-radius:50%;background:var(--soft);color:var(--ink2);font-size:12px;font-family:system-ui,sans-serif}
+.basmala{text-align:center;font-size:22px;margin-bottom:10px}
+.snum{flex:0 0 34px;height:34px;border-radius:50%;background:var(--soft);color:var(--ink2);display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.surah-list{max-height:none}
+.hidden{display:none}
+footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-top:1px solid var(--hair);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="icon" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#6C3FB5"/><circle cx="17.5" cy="33.5" r="5.6" fill="#fff"/><rect x="21.4" y="10" width="3.2" height="24" fill="#fff"/><path d="M24.6 10c6.4 1.5 10.4 4.4 10.4 9.8 0 2.9-1.5 5.2-3.9 6.3 1-2.9.3-5.4-1.9-7.1-1.4-1.1-3-1.8-4.6-2.2z" fill="#fff"/></svg>
+    <h1>اسمع الأغنية وشوف كلماتها</h1>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabSongs" aria-selected="true">أغاني</button>
+    <button class="tab" role="tab" id="tabQuran" aria-selected="false">قرآن</button>
+  </div>
+
+  <section id="songs">
+    <label for="q">اسم الأغنية أو المطرب</label>
+    <div class="row">
+      <input id="q" type="search" dir="auto" autocomplete="off" placeholder="مثال: عمرو دياب، Adele">
+      <button class="go" id="searchBtn">دوّر</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <p class="err hidden" id="searchErr"></p>
+
+    <div id="player" class="card hidden">
+      <div class="title" id="pTitle" dir="auto"></div>
+      <div class="artist" id="pArtist" dir="auto"></div>
+      <div id="ytBox" class="hidden"></div>
+      <div class="controls">
+        <button class="go" id="playBtn">شغّل</button>
+        <span class="time" id="pTime">0:00 / 0:30</span>
+      </div>
+      <div class="bar"><span id="pBar"></span></div>
+      <p class="fine" id="pNote"></p>
+      <a class="link" id="ytLink" target="_blank" rel="noreferrer noopener">اسمع الأغنية كاملة على يوتيوب</a>
+    </div>
+
+    <div id="lyricsBox" class="hidden">
+      <h2>الكلمات</h2>
+      <div id="lyricsState" class="fine"></div>
+      <div id="lyrics" class="lyrics hidden" dir="auto"></div>
+      <div id="lyricsNone" class="note hidden">
+        <b>مفيش كلمات عندنا للأغنية دي</b>
+        جرّب تكتب الاسم بالإنجليزي أو اسم المطرب، أو شوف الكلمات على جوجل.
+        <a class="link" id="lyricsGoogle" target="_blank" rel="noreferrer noopener">كلمات الأغنية على جوجل</a>
+      </div>
+    </div>
+
+    <h2 id="resultsHead" class="hidden"></h2>
+    <ul class="list" id="results"></ul>
+
+    <div class="note" id="howto">
+      <b>إزاي تستخدمها</b>
+      اكتب اسم الأغنية أو المطرب واضغط «دوّر»، بعدين دوس على الأغنية. هتسمع المقطع الرسمي وتشوف الكلمات كاملة على الشاشة.
+    </div>
+  </section>
+
+  <section id="quran" class="hidden">
+    <label for="sq">دوّر على سورة</label>
+    <input id="sq" type="search" placeholder="اسم السورة أو رقمها">
+    <div id="reciters" class="chips"></div>
+    <p class="err hidden" id="listErr"></p>
+    <div id="surahOpen" class="hidden">
+      <div class="surahhead">
+        <div>
+          <div class="title" id="sTitle"></div>
+          <div class="artist" id="sSub"></div>
+        </div>
+        <button class="ghost" id="backBtn">رجوع للسور</button>
+      </div>
+      <div class="qbtns">
+        <button class="go" id="qPlay">شغّل</button>
+        <button class="ghost" id="qPrev">اللي قبلها</button>
+        <button class="ghost" id="qNext">اللي بعدها</button>
+        <button class="ghost" id="qRepeat">تكرار: مقفول</button>
+      </div>
+      <p class="err hidden" id="qErr"></p>
+      <div class="mushaf" id="mushaf"></div>
+      <p class="fine">دوس على أي آية تسمعها لوحدها. لما الآية تخلص، اللي بعدها بتشتغل لوحدها.</p>
+    </div>
+    <ul class="list surah-list" id="surahs"></ul>
+  </section>
+
+  <footer>اتعمل في ١٩ ديسمبر ٢٠٢٦. المقاطع الرسمية من كتالوج ديزر، الكلمات من مكتبات مفتوحة، والقرآن من مصحف إلكتروني مفتوح. مفيش تسجيل ولا دفع، والصفحة مش بتحمّل صور ولا فيديو.</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const audio = new Audio();
+  audio.preload = 'none';
+  let currentTrack = null, currentBlob = null, askToken = 0;
+
+  const fmt = (s) => {
+    if (!isFinite(s) || s < 0) return '0:00';
+    const m = Math.floor(s / 60), r = Math.floor(s % 60);
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  };
+  const show = (el, yes) => el.classList.toggle('hidden', !yes);
+
+  // ---------- songs ----------
+  const searchCache = new Map();
+  async function searchSongs(term) {
+    const key = term.trim().toLowerCase();
+    if (searchCache.has(key)) return searchCache.get(key);
+    const res = await fetch('https://api.lyrics.ovh/suggest/' + encodeURIComponent(term));
+    if (!res.ok) throw new Error('البحث مش راضي يشتغل (' + res.status + ')');
+    const data = await res.json();
+    const rows = Array.isArray(data && data.data) ? data.data : [];
+    const out = [];
+    for (const r of rows) {
+      const preview = String((r && r.preview) || '').replace(/^http:/, 'https:');
+      const title = String((r && r.title) || '').trim();
+      if (!title || !preview) continue;
+      out.push({ id: String(r.id), title, artist: String((r.artist && r.artist.name) || '').trim(), preview, seconds: Number(r.duration) || 0 });
+    }
+    searchCache.set(key, out);
+    return out;
+  }
+
+  const stripExtras = (t) => t.replace(/\s*[\(\[].*?[\)\]]/g, '').replace(/\s*-\s*(remaster(ed)?|single|album|live|radio edit).*$/i, '').trim();
+  const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const cleanLyrics = (raw) => String(raw || '').replace(/\r\n/g, '\n').replace(/^Paroles de la chanson .*?\n+/i, '').replace(/\n{3,}/g, '\n\n').trim();
+  const lyricCache = new Map();
+
+  async function fetchLyrics(track) {
+    const key = (track.title + '|' + track.artist).toLowerCase();
+    if (lyricCache.has(key)) return lyricCache.get(key);
+    const clean = stripExtras(track.title);
+    const tries = [
+      async () => {
+        const r = await fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent(track.artist) + '/' + encodeURIComponent(track.title));
+        if (!r.ok) return '';
+        const d = await r.json();
+        return d.lyrics || '';
+      },
+      async () => {
+        if (!clean || clean === track.title) return '';
+        const r = await fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent(track.artist) + '/' + encodeURIComponent(clean));
+        if (!r.ok) return '';
+        const d = await r.json();
+        return d.lyrics || '';
+      },
+      async () => {
+        const r = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(track.title) + '&artist_name=' + encodeURIComponent(track.artist));
+        if (!r.ok) return '';
+        const rows = await r.json();
+        const row = Array.isArray(rows) ? rows.find((x) => x && x.plainLyrics) : null;
+        return row ? row.plainLyrics : '';
+      },
+      async () => {
+        const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(track.title + ' ' + track.artist));
+        if (!r.ok) return '';
+        const rows = await r.json();
+        if (!Array.isArray(rows)) return '';
+        const artist = norm(track.artist);
+        const row = rows.find((x) => x && x.plainLyrics && norm(String(x.artistName || '')) === artist) || rows.find((x) => x && x.plainLyrics);
+        return row ? row.plainLyrics : '';
+      },
+      async () => {
+        const r = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(clean || track.title));
+        if (!r.ok) return '';
+        const rows = await r.json();
+        if (!Array.isArray(rows)) return '';
+        const title = norm(track.title);
+        const row = rows.find((x) => x && x.plainLyrics && norm(String(x.trackName || '')) === title);
+        return row ? row.plainLyrics : '';
+      }
+    ];
+    let hit = null;
+    for (const t of tries) {
+      try {
+        const plain = cleanLyrics(await t());
+        if (plain.length > 40) { hit = plain; break; }
+      } catch (e) { /* next route */ }
+    }
+    lyricCache.set(key, hit);
+    return hit;
+  }
+
+  function setPlayState(state, message) {
+    $('playBtn').textContent = state === 'loading' ? 'بيحمّل…' : state === 'playing' ? 'وقّف' : 'شغّل';
+    $('playBtn').disabled = state === 'loading';
+    if (message !== undefined) {
+      $('pNote').textContent = message;
+    }
+  }
+
+  async function startTrack(track) {
+    const token = ++askToken;
+    setPlayState('loading', 'ده مقطع رسمي مدته ٣٠ ثانية من كتالوج ديزر. الأغنية كاملة مش متاحة هنا مجانًا.');
+    try {
+      const res = await fetch(track.preview);
+      if (!res.ok) throw new Error('الصوت مش راضي يحمّل (' + res.status + ')');
+      const buf = await res.arrayBuffer();
+      if (token !== askToken) return;
+      if (currentBlob) URL.revokeObjectURL(currentBlob);
+      currentBlob = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+      audio.src = currentBlob;
+      await audio.play();
+      if (token === askToken) setPlayState('playing');
+    } catch (e) {
+      if (token !== askToken) return;
+      if (e && e.name === 'NotAllowedError') { setPlayState('paused'); return; }
+      setPlayState('paused', (e && e.message) || 'المقطع مش راضي يشتغل.');
+    }
+  }
+
+  function selectTrack(track) {
+    currentTrack = track;
+    $('pTitle').textContent = track.title;
+    $('pArtist').textContent = track.artist;
+    show($('player'), true);
+    show($('lyricsBox'), true);
+    $('pTime').textContent = '0:00 / ' + fmt(track.seconds || 30);
+    $('pBar').style.width = '0%';
+    const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(track.artist + ' ' + track.title);
+    $('ytLink').href = yt;
+    $('lyricsGoogle').href = 'https://www.google.com/search?q=' + encodeURIComponent(track.title + ' ' + track.artist + ' كلمات');
+    show($('lyrics'), false);
+    show($('lyricsNone'), false);
+    $('lyricsState').textContent = 'بيدوّر على الكلمات…';
+    show($('lyricsState'), true);
+    document.querySelectorAll('.item').forEach((b) => b.removeAttribute('aria-current'));
+    const btn = document.querySelector('.item[data-id="' + track.id + '"]');
+    if (btn) btn.setAttribute('aria-current', 'true');
+    $('player').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (navigator.mediaSession) {
+      try {
+        if (window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist, album: 'أغاني وكلمات' });
+        navigator.mediaSession.setActionHandler('play', () => { audio.play(); });
+        navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); });
+      } catch (e) { /* optional */ }
+    }
+    startTrack(track);
+    fetchLyrics(track).then((plain) => {
+      $('lyricsState').textContent = '';
+      show($('lyricsState'), false);
+      if (plain) {
+        $('lyrics').textContent = plain;
+        show($('lyrics'), true);
+      } else {
+        show($('lyricsNone'), true);
+      }
+    }).catch(() => {
+      $('lyricsState').textContent = '';
+      show($('lyricsState'), false);
+      show($('lyricsNone'), true);
+    });
+  }
+
+  function renderResults(tracks) {
+    const list = $('results');
+    list.innerHTML = '';
+    tracks.forEach((t) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'item';
+      b.dataset.id = t.id;
+      const text = document.createElement('span');
+      text.className = 'itext';
+      const a = document.createElement('span');
+      a.className = 'it';
+      a.dir = 'auto';
+      a.textContent = t.title;
+      const c = document.createElement('span');
+      c.className = 'isub';
+      c.dir = 'auto';
+      c.textContent = t.artist;
+      text.append(a, c);
+      const p = document.createElement('span');
+      p.className = 'play';
+      p.textContent = '▶';
+      b.append(text, p);
+      b.addEventListener('click', () => selectTrack(t));
+      li.append(b);
+      list.append(li);
+    });
+    $('resultsHead').textContent = tracks.length + ' نتيجة';
+    show($('resultsHead'), true);
+  }
+
+  async function runSearch(termRaw) {
+    const term = (termRaw || $('q').value || '').trim();
+    if (!term) return;
+    $('q').value = term;
+    $('searchBtn').disabled = true;
+    $('searchBtn').textContent = 'بيدوّر…';
+    show($('searchErr'), false);
+    show($('howto'), false);
+    try {
+      const found = await searchSongs(term);
+      renderResults(found);
+      if (!found.length) {
+        $('searchErr').textContent = 'مفيش نتيجة بالاسم ده. جرّب اسم المطرب أو اكتب الاسم بالإنجليزي.';
+        show($('searchErr'), true);
+      }
+    } catch (e) {
+      $('searchErr').textContent = (e && e.message) || 'حصلت مشكلة في البحث، جرّب تاني.';
+      show($('searchErr'), true);
+    } finally {
+      $('searchBtn').disabled = false;
+      $('searchBtn').textContent = 'دوّر';
+    }
+  }
+
+  $('searchBtn').addEventListener('click', () => runSearch());
+  $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });
+  ['عمرو دياب', 'فيروز', 'Adele'].forEach((s) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.textContent = s;
+    b.addEventListener('click', () => runSearch(s));
+    $('chips').append(b);
+  });
+  $('playBtn').addEventListener('click', () => {
+    if (!currentTrack) return;
+    if (!audio.paused) { audio.pause(); return; }
+    if (audio.src) { audio.play().catch(() => {}); return; }
+    startTrack(currentTrack);
+  });
+  audio.addEventListener('play', () => setPlayState('playing'));
+  audio.addEventListener('pause', () => setPlayState('paused'));
+  audio.addEventListener('timeupdate', () => {
+    $('pTime').textContent = fmt(audio.currentTime) + ' / ' + fmt(audio.duration || 30);
+    if (audio.duration) $('pBar').style.width = Math.min(100, (audio.currentTime / audio.duration) * 100) + '%';
+  });
+  audio.addEventListener('ended', () => { setPlayState('paused'); $('pBar').style.width = '0%'; });
+
+  // ---------- Quran ----------
+  const RECITERS = [
+    { id: 'alafasy', name: 'مشاري العفاسي', dir: 'Alafasy_128kbps' },
+    { id: 'husary', name: 'محمود خليل الحصري', dir: 'Husary_128kbps' },
+    { id: 'minshawi', name: 'محمد صديق المنشاوي', dir: 'Minshawy_Murattal_128kbps' }
+  ];
+  let reciter = RECITERS[0], surahs = null, openSurah = null, ayahs = null, current = 0, repeat = false, qToken = 0, qBlob = null;
+
+  const qAudio = new Audio();
+  qAudio.preload = 'none';
+  qAudio.addEventListener('ended', () => {
+    if (!ayahs) return;
+    if (repeat) playAyah(current);
+    else if (current < ayahs.length) playAyah(current + 1);
+    else setQState('paused');
+  });
+  qAudio.addEventListener('play', () => setQState('playing'));
+  qAudio.addEventListener('pause', () => setQState('paused'));
+
+  function setQState(state) {
+    $('qPlay').textContent = state === 'loading' ? 'بيحمّل…' : state === 'playing' ? 'وقّف' : 'شغّل';
+    $('qPlay').disabled = state === 'loading';
+    if (navigator.mediaSession) { try { navigator.mediaSession.playbackState = state === 'playing' ? 'playing' : 'paused'; } catch (e) {} }
+  }
+
+  async function loadSurahs() {
+    if (surahs) return surahs;
+    const res = await fetch('https://api.alquran.cloud/v1/surah');
+    if (!res.ok) throw new Error('قائمة السور مش راضية تحمّل (' + res.status + ')');
+    const d = await res.json();
+    surahs = (d.data || []).map((s) => ({
+      number: Number(s.number),
+      name: String(s.name || '').replace(/^سُورَةُ\s*/, '').trim(),
+      ayahs: Number(s.numberOfAyahs || 0),
+      place: String(s.revelationType) === 'Meccan' ? 'مكية' : 'مدنية'
+    }));
+    return surahs;
+  }
+
+  function renderSurahs() {
+    const f = ($('sq').value || '').trim();
+    const list = $('surahs');
+    list.innerHTML = '';
+    const shown = (surahs || []).filter((s) => !f || s.name.includes(f) || String(s.number) === f || String(s.number).startsWith(f));
+    shown.forEach((s) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'item';
+      const n = document.createElement('span');
+      n.className = 'snum';
+      n.textContent = s.number;
+      const text = document.createElement('span');
+      text.className = 'itext';
+      const t = document.createElement('span');
+      t.className = 'it';
+      t.textContent = s.name;
+      const sub = document.createElement('span');
+      sub.className = 'isub';
+      sub.textContent = s.ayahs + ' آية · ' + s.place;
+      text.append(t, sub);
+      b.append(n, text);
+      b.addEventListener('click', () => openSurahView(s.number));
+      li.append(b);
+      list.append(li);
+    });
+  }
+
+  async function openSurahView(number) {
+    openSurah = number;
+    ayahs = null;
+    current = 0;
+    qAudio.pause();
+    show($('qErr'), false);
+    show($('surahOpen'), true);
+    show($('surahs'), false);
+    $('sq').parentElement.querySelector('label').classList.add('hidden');
+    $('sq').classList.add('hidden');
+    const info = (surahs || []).find((s) => s.number === number);
+    $('sTitle').textContent = 'سورة ' + (info ? info.name : '');
+    $('sSub').textContent = (info ? info.ayahs : '') + ' آية · ' + reciter.name;
+    $('mushaf').textContent = 'بيحمّل…';
+    try {
+      const res = await fetch('https://api.alquran.cloud/v1/surah/' + number + '/quran-uthmani');
+      if (!res.ok) throw new Error('السورة مش راضية تحمّل (' + res.status + ')');
+      const d = await res.json();
+      ayahs = ((d.data && d.data.ayahs) || []).map((a) => ({ number: Number(a.numberInSurah), text: String(a.text || '').replace(/\uFEFF/g, '').trim() }));
+      const basmala = number !== 1 && number !== 9;
+      if (basmala && ayahs.length) {
+        const b = await getBasmala();
+        if (b && ayahs[0].text.indexOf(b) === 0) ayahs[0].text = ayahs[0].text.slice(b.length).trim();
+      }
+      renderMushaf(basmala);
+    } catch (e) {
+      $('mushaf').textContent = '';
+      $('qErr').textContent = (e && e.message) || 'السورة مش راضية تحمّل.';
+      show($('qErr'), true);
+    }
+  }
+
+  let basmalaCache = '';
+  async function getBasmala() {
+    if (basmalaCache) return basmalaCache;
+    try {
+      const res = await fetch('https://api.alquran.cloud/v1/surah/1/quran-uthmani');
+      const d = await res.json();
+      basmalaCache = String((d.data && d.data.ayahs && d.data.ayahs[0] && d.data.ayahs[0].text) || '').replace(/\uFEFF/g, '').trim();
+    } catch (e) { basmalaCache = ''; }
+    return basmalaCache;
+  }
+
+  function renderMushaf(basmala) {
+    const box = $('mushaf');
+    box.innerHTML = '';
+    if (basmala) {
+      const b = document.createElement('div');
+      b.className = 'basmala';
+      b.textContent = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+      box.append(b);
+    }
+    ayahs.forEach((a) => {
+      const s = document.createElement('span');
+      s.className = 'ayah';
+      s.id = 'ayah-' + a.number;
+      s.setAttribute('role', 'button');
+      s.tabIndex = 0;
+      s.append(document.createTextNode(a.text));
+      const n = document.createElement('span');
+      n.className = 'num';
+      n.textContent = a.number;
+      s.append(n);
+      s.addEventListener('click', () => playAyah(a.number));
+      s.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playAyah(a.number); } });
+      box.append(s);
+    });
+  }
+
+  function highlight(n) {
+    document.querySelectorAll('.ayah.cur').forEach((el) => el.classList.remove('cur'));
+    const el = document.getElementById('ayah-' + n);
+    if (el) { el.classList.add('cur'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  }
+
+  async function playAyah(n) {
+    if (!openSurah) return;
+    const token = ++qToken;
+    current = n;
+    highlight(n);
+    setQState('loading');
+    show($('qErr'), false);
+    const pad = (x) => String(x).padStart(3, '0');
+    const url = 'https://everyayah.com/data/' + reciter.dir + '/' + pad(openSurah) + pad(n) + '.mp3';
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('الصوت مش راضي يحمّل (' + res.status + ')');
+      const buf = await res.arrayBuffer();
+      if (token !== qToken) return;
+      if (qBlob) URL.revokeObjectURL(qBlob);
+      qBlob = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
+      qAudio.src = qBlob;
+      await qAudio.play();
+      if (token === qToken) setQState('playing');
+    } catch (e) {
+      if (token !== qToken) return;
+      if (e && e.name === 'NotAllowedError') { setQState('paused'); return; }
+      setQState('paused');
+      $('qErr').textContent = (e && e.message) || 'الصوت مش راضي يشتغل.';
+      show($('qErr'), true);
+    }
+  }
+
+  $('qPlay').addEventListener('click', () => {
+    if (!ayahs) return;
+    if (!qAudio.paused) { qAudio.pause(); return; }
+    if (qAudio.src) { qAudio.play().catch(() => {}); return; }
+    playAyah(current || 1);
+  });
+  $('qPrev').addEventListener('click', () => { if (ayahs) playAyah(Math.max(1, current - 1)); });
+  $('qNext').addEventListener('click', () => { if (ayahs) playAyah(Math.min(ayahs.length, current + 1)); });
+  $('qRepeat').addEventListener('click', () => {
+    repeat = !repeat;
+    $('qRepeat').textContent = repeat ? 'تكرار: شغال' : 'تكرار: مقفول';
+  });
+  $('backBtn').addEventListener('click', () => {
+    qAudio.pause();
+    openSurah = null;
+    ayahs = null;
+    show($('surahOpen'), false);
+    show($('surahs'), true);
+    $('sq').classList.remove('hidden');
+    $('sq').parentElement.querySelector('label').classList.remove('hidden');
+  });
+  $('sq').addEventListener('input', renderSurahs);
+
+  RECITERS.forEach((r) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.textContent = r.name;
+    if (r.id === reciter.id) b.setAttribute('aria-current', 'true');
+    b.addEventListener('click', () => {
+      reciter = r;
+      document.querySelectorAll('#reciters .chip').forEach((c) => c.removeAttribute('aria-current'));
+      b.setAttribute('aria-current', 'true');
+      if (openSurah) { qAudio.pause(); $('sSub').textContent = (ayahs ? ayahs.length : '') + ' آية · ' + reciter.name; }
+    });
+    $('reciters').append(b);
+  });
+
+  // ---------- tabs ----------
+  function setTab(name) {
+    const songs = name === 'songs';
+    $('tabSongs').setAttribute('aria-selected', String(songs));
+    $('tabQuran').setAttribute('aria-selected', String(!songs));
+    show($('songs'), songs);
+    show($('quran'), !songs);
+    if (!songs) {
+      audio.pause();
+      loadSurahs().then(renderSurahs).catch((e) => {
+        $('listErr').textContent = (e && e.message) || 'قائمة السور مش راضية تحمّل.';
+        show($('listErr'), true);
+      });
+    } else {
+      qAudio.pause();
+    }
+  }
+  $('tabSongs').addEventListener('click', () => setTab('songs'));
+  $('tabQuran').addEventListener('click', () => setTab('quran'));
+})();
+</script>
+</body>
+</html>
