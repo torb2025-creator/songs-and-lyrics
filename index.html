@@ -161,6 +161,40 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
   const show = (el, yes) => el.classList.toggle('hidden', !yes);
 
   // ---------- songs ----------
+  // YouTube Data API key for the full-song player. Empty until the key exists:
+  // the page then plays the official preview instead.
+  const YT_KEY = 'AIzaSyDrMBwKajgDkCYjk2edIb-QioeOLkE8PmU';
+
+  async function resolveYouTube(track) {
+    if (!YT_KEY) return null;
+    const q = encodeURIComponent(track.artist + ' ' + track.title);
+    const res = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=1&q=' + q + '&key=' + YT_KEY);
+    if (!res.ok) return null;
+    const d = await res.json();
+    const item = (d.items || [])[0];
+    return item && item.id && item.id.videoId ? item.id.videoId : null;
+  }
+
+  function mountYouTube(videoId, track) {
+    const box = document.getElementById('ytBox');
+    box.innerHTML = '';
+    const frame = document.createElement('iframe');
+    frame.width = '100%';
+    frame.height = '220';
+    frame.style.border = '0';
+    frame.style.borderRadius = '12px';
+    frame.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = 'strict-origin-when-cross-origin';
+    frame.src = 'https://www.youtube.com/embed/' + videoId + '?autoplay=1&playsinline=1&rel=0';
+    frame.title = track.title + ' - ' + track.artist;
+    box.append(frame);
+    box.classList.remove('hidden');
+    document.getElementById('pNote').textContent = 'الأغنية كاملة بتشتغل من يوتيوب جوه الصفحة.';
+    document.getElementById('ytLink').textContent = 'افتحها على يوتيوب في نافذة لوحدها';
+    audio.pause();
+  }
+
   const searchCache = new Map();
   async function searchSongs(term) {
     const key = term.trim().toLowerCase();
@@ -294,7 +328,12 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
         navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); });
       } catch (e) { /* optional */ }
     }
+    document.getElementById('ytBox').innerHTML = '';
+    document.getElementById('ytBox').classList.add('hidden');
     startTrack(track);
+    resolveYouTube(track).then((videoId) => {
+      if (videoId && currentTrack && currentTrack.id === track.id) mountYouTube(videoId, track);
+    }).catch(() => {});
     fetchLyrics(track).then((plain) => {
       $('lyricsState').textContent = '';
       show($('lyricsState'), false);
