@@ -88,8 +88,7 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     <div id="player" class="card hidden">
       <div class="title" id="pTitle" dir="auto"></div>
       <div class="artist" id="pArtist" dir="auto"></div>
-      <div id="ytBox" class="hidden"></div>
-      <div id="previewBox" class="hidden">
+      <div id="previewBox">
         <div class="controls">
           <button class="go" id="playBtn">شغّل</button>
           <span class="time" id="pTime">0:00 / 0:30</span>
@@ -97,8 +96,6 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
         <div class="bar"><span id="pBar"></span></div>
         <p class="fine" id="pNote"></p>
       </div>
-      <p class="fine" id="fullNote"></p>
-      <a class="link" id="ytLink" target="_blank" rel="noreferrer noopener">افتحها على يوتيوب في نافذة لوحدها</a>
     </div>
 
     <div id="lyricsBox" class="hidden">
@@ -167,44 +164,6 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
   const show = (el, yes) => el.classList.toggle('hidden', !yes);
 
   // ---------- songs ----------
-  // YouTube Data API key for the full-song player. Empty until the key exists:
-  // the page then plays the official preview instead.
-  const YT_KEY = 'AIzaSyDrMBwKajgDkCYjk2edIb-QioeOLkE8PmU';
-
-  async function resolveYouTube(track) {
-    if (!YT_KEY) return null;
-    const q = encodeURIComponent(track.artist + ' ' + track.title);
-    const res = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=1&q=' + q + '&key=' + YT_KEY);
-    if (!res.ok) return null;
-    const d = await res.json();
-    const item = (d.items || [])[0];
-    if (!item || !item.id || !item.id.videoId) return null;
-    const sn = item.snippet || {};
-    return { videoId: item.id.videoId, title: sn.title || '', channel: sn.channelTitle || '' };
-  }
-
-  function mountYouTube(videoId, track) {
-    $('fullNote').textContent = '';
-    show($('previewBox'), false);
-    const box = document.getElementById('ytBox');
-    box.innerHTML = '';
-    const frame = document.createElement('iframe');
-    frame.width = '100%';
-    frame.height = '220';
-    frame.style.border = '0';
-    frame.style.borderRadius = '12px';
-    frame.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share';
-    frame.allowFullscreen = true;
-    frame.referrerPolicy = 'strict-origin-when-cross-origin';
-    frame.src = 'https://www.youtube.com/embed/' + videoId + '?autoplay=1&playsinline=1&rel=0';
-    frame.title = track.title + ' - ' + track.artist;
-    box.append(frame);
-    box.classList.remove('hidden');
-    document.getElementById('pNote').textContent = 'الأغنية كاملة شغالة من يوتيوب جوه الصفحة.';
-    document.getElementById('ytLink').textContent = 'أو افتحها على يوتيوب في نافذة لوحدها';
-    audio.pause();
-  }
-
   const searchCache = new Map();
   async function searchSongs(term) {
     const key = term.trim().toLowerCase();
@@ -439,45 +398,21 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     }
   }
 
+  // Streams the 30-second official preview straight from the CDN: about half a
+  // megabyte, and it starts as soon as she taps the song.
   async function startTrack(track) {
     const token = ++askToken;
-    setPlayState('loading', 'ده مقطع رسمي مدته ٣٠ ثانية من كتالوج ديزر. الأغنية كاملة مش متاحة هنا مجانًا.');
+    setPlayState('loading', 'مقطع ٣٠ ثانية من الأغنية. الأغنية كاملة مش موجودة هنا.');
     try {
-      const res = await fetch(track.preview);
-      if (!res.ok) throw new Error('الصوت مش راضي يحمّل (' + res.status + ')');
-      const buf = await res.arrayBuffer();
-      if (token !== askToken) return;
-      if (currentBlob) URL.revokeObjectURL(currentBlob);
-      currentBlob = URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' }));
-      audio.src = currentBlob;
+      if (currentBlob) { URL.revokeObjectURL(currentBlob); currentBlob = null; }
+      audio.src = track.preview;
       await audio.play();
-      if (token === askToken) setPlayState('playing');
+      if (token === askToken) setPlayState('playing', 'مقطع ٣٠ ثانية من الأغنية. الأغنية كاملة مش موجودة هنا.');
     } catch (e) {
       if (token !== askToken) return;
-      if (e && e.name === 'NotAllowedError') { setPlayState('paused'); return; }
-      setPlayState('paused', (e && e.message) || 'المقطع مش راضي يشتغل.');
+      if (e && e.name === 'NotAllowedError') { setPlayState('paused', 'دوس «شغّل» عشان يشتغل المقطع.'); return; }
+      setPlayState('paused', 'المقطع مش راضي يشتغل دلوقتي.');
     }
-  }
-
-  // The full song plays by default, the lyrics sit under it.
-  function resetFull(track) {
-    $('fullNote').textContent = '';
-    show($('previewBox'), false);
-    $('ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(track.artist + ' ' + track.title);
-  }
-
-  function playFull(track) {
-    resolveYouTube(track).then((yt) => {
-      if (!yt || !currentTrack || currentTrack.id !== track.id) return;
-      track.ytTitle = (yt.title || '') + (yt.channel ? ' ' + yt.channel : '');
-      mountYouTube(yt.videoId, track);
-      retryLyrics(track);
-    }).catch(() => {
-      if (!currentTrack || currentTrack.id !== track.id) return;
-      show($('player'), true);
-      show($('previewBox'), true);
-      $('fullNote').textContent = 'الأغنية الكاملة مش راضية تشتغل دلوقتي. المقطع القصير تحت، والكلمات موجودة.';
-    });
   }
 
   function paintLyrics(track) {
@@ -515,20 +450,6 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     });
   }
 
-  // The first pass runs before YouTube answers, so it has no video title yet.
-  // When the video title arrives it is often the spelling these libraries hold.
-  let lyricRetry = '';
-  function retryLyrics(track) {
-    const key = (track.title + '|' + track.artist).toLowerCase();
-    if (lyricCache.get(key)) return;
-    if (lyricRetry === key) return;
-    lyricRetry = key;
-    lyricCache.delete(key);
-    $('lyricsState').textContent = 'بيدوّر على الكلمات…';
-    show($('lyricsState'), true);
-    paintLyrics(track);
-  }
-
   // small hook so the lyric chain can be checked without the microphone-free UI
   window.__lyrics = { fetchLyrics, lyricCache };
   window.__music = { select: (t) => selectTrack(t) };
@@ -541,8 +462,6 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     show($('lyricsBox'), true);
     $('pTime').textContent = '0:00 / ' + fmt(track.seconds || 30);
     $('pBar').style.width = '0%';
-    const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(track.artist + ' ' + track.title);
-    $('ytLink').href = yt;
     $('lyricsGoogle').href = 'https://www.google.com/search?q=' + encodeURIComponent(track.title + ' ' + track.artist + ' كلمات');
     $('lyricsNoneName').textContent = track.artist ? ('«' + track.title + '» — ' + track.artist + '. ') : ('«' + track.title + '». ');
     show($('lyricsSrc'), false);
@@ -561,10 +480,7 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
         navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); });
       } catch (e) { /* optional */ }
     }
-    document.getElementById('ytBox').innerHTML = '';
-    document.getElementById('ytBox').classList.add('hidden');
-    resetFull(track);
-    playFull(track);
+    startTrack(track);
     paintLyrics(track);
   }
 
