@@ -60,6 +60,8 @@ h2{font-size:17px;margin:22px 0 10px}
 .surah-list{max-height:none}
 .hidden{display:none}
 footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-top:1px solid var(--hair);padding-top:14px}
+  .btn.primary{display:inline-block;padding:12px 18px;border-radius:12px;background:var(--purple);color:#fff;text-decoration:none;font-weight:700}
+  .btn.primary:active{opacity:.85}
 </style>
 </head>
 <body>
@@ -100,10 +102,14 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
       <h2>الكلمات</h2>
       <div id="lyricsState" class="fine"></div>
       <div id="lyrics" class="lyrics hidden" dir="auto"></div>
+      <div id="lyricsSrc" class="fine hidden"></div>
       <div id="lyricsNone" class="note hidden">
-        <b>مفيش كلمات عندنا للأغنية دي</b>
-        جرّب تكتب الاسم بالإنجليزي أو اسم المطرب، أو شوف الكلمات على جوجل.
-        <a class="link" id="lyricsGoogle" target="_blank" rel="noreferrer noopener">كلمات الأغنية على جوجل</a>
+        <b>مفيش كلمات للأغنية دي في المكتبات المفتوحة</b>
+        <span id="lyricsNoneName" dir="auto"></span>
+        دوس الزرار ده وهتلاقي الكلمات على جوجل.
+        <div class="row" style="margin-top:10px">
+          <a class="btn primary" id="lyricsGoogle" target="_blank" rel="noreferrer noopener">دوّر على كلمات الأغنية دي على جوجل</a>
+        </div>
       </div>
     </div>
 
@@ -172,7 +178,9 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     if (!res.ok) return null;
     const d = await res.json();
     const item = (d.items || [])[0];
-    return item && item.id && item.id.videoId ? item.id.videoId : null;
+    if (!item || !item.id || !item.id.videoId) return null;
+    const sn = item.snippet || {};
+    return { videoId: item.id.videoId, title: sn.title || '', channel: sn.channelTitle || '' };
   }
 
   function mountYouTube(videoId, track) {
@@ -214,63 +222,210 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     return out;
   }
 
-  const stripExtras = (t) => t.replace(/\s*[\(\[].*?[\)\]]/g, '').replace(/\s*-\s*(remaster(ed)?|single|album|live|radio edit).*$/i, '').trim();
-  const norm = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-  const cleanLyrics = (raw) => String(raw || '').replace(/\r\n/g, '\n').replace(/^Paroles de la chanson .*?\n+/i, '').replace(/\n{3,}/g, '\n\n').trim();
+  const stripExtras = (t) => String(t || '')
+    .replace(/[\(\[【].*?[\)\]】]/g, ' ')
+    .replace(/\b(official|video|lyrics?|audio|clip|hd|hq|4k|remaster(ed)?|single|album|live|radio edit|visuali[sz]er|lyric video|music video|mp3|_?\d{3}k)\b/gi, ' ')
+    .replace(/[_|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Same word in different clothes: tashkeel, alef/ya/ta-marbuta forms, the "ال" article.
+  const norm = (x) => String(x || '').toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}]+/gu, '');
+  const hasArabic = (x) => /[\u0600-\u06FF]/.test(String(x || ''));
+
+  const NOISE = new Set(['official', 'video', 'lyrics', 'lyric', 'audio', 'clip', 'hd', 'hq', '4k', 'music', 'mv',
+    'remaster', 'remastered', 'single', 'album', 'live', 'radio', 'edit', 'visualizer', 'visualiser', 'mp3',
+    'feat', 'ft', 'featuring', 'كلمات', 'اغنيه', 'فيديو', 'كليب', 'الرسمي', 'الرسميه', 'نسخه', 'جوده', 'عالي']);
+
+  const tokenize = (x) => String(x || '').toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+  const stripAl = (t) => (t.length > 3 && t.startsWith('ال') ? t.slice(2) : t);
+
+  const titleTokens = (x, artistWords) => {
+    const out = new Set();
+    for (const raw of tokenize(x)) {
+      const t = stripAl(raw);
+      if (t.length < 2 || NOISE.has(t) || artistWords.has(t)) continue;
+      out.add(t);
+    }
+    return out;
+  };
+
+  // A row only counts when its title shares real words with this song, with the
+  // artist's own name and the usual video noise taken out of both sides. This is
+  // what keeps a different song by the same singer from being shown.
+  function titleMatches(rowTitle, variants, artistWords) {
+    const rt = titleTokens(rowTitle, artistWords);
+    if (!rt.size) return false;
+    for (const v of variants) {
+      const vt = titleTokens(v, artistWords);
+      let shared = 0, longShared = 0;
+      for (const t of rt) {
+        if (vt.has(t)) { shared++; if (t.length >= 4) longShared++; }
+      }
+      const cover = shared / Math.max(rt.size, vt.size);
+      if (shared >= 2 && cover >= 0.5) return true;
+      if (longShared >= 1 && cover >= 0.5) return true;
+    }
+    return false;
+  }
+
+  const cleanLyrics = (raw) => String(raw || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/^Paroles de la chanson .*?\n+/i, '')
+    .replace(/^\[[a-z]{2}:.*?\]\s*$/gim, '')
+    .replace(/\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
   const lyricCache = new Map();
+  const CACHE_KEY = 'lyricsCacheV2';
+  try {
+    const saved = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+    Object.keys(saved).slice(-60).forEach((k) => lyricCache.set(k, saved[k]));
+  } catch (e) { /* no storage */ }
+  const saveCache = () => {
+    try {
+      const out = {};
+      [...lyricCache.entries()].slice(-60).forEach(([k, v]) => { out[k] = v; });
+      localStorage.setItem(CACHE_KEY, JSON.stringify(out));
+    } catch (e) { /* storage full or off */ }
+  };
+
+  const jget = async (url) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  };
+
+  // ---- sources. Each returns { text, source, url } or '' ----
+
+  async function fromLyricsOvh(artist, title) {
+    if (!artist || !title) return '';
+    const d = await jget('https://api.lyrics.ovh/v1/' + encodeURIComponent(artist) + '/' + encodeURIComponent(title));
+    return d && d.lyrics ? { text: d.lyrics, source: 'Lyrics.ovh', url: '' } : '';
+  }
+
+  // A row only counts when its own title looks like this song in one of the
+  // spellings we know (the track title, the cleaned title, the video title).
+  // Libraries often hold the Latin transliteration of an Arabic title, and the
+  // video title carries both, so this is what keeps a wrong song out.
+  const artistHit = (rowArtist, artistWords) => {
+    if (!rowArtist || !artistWords || !artistWords.size) return false;
+    for (const raw of tokenize(rowArtist)) {
+      const t = stripAl(raw);
+      if (t.length > 2 && artistWords.has(t)) return true;
+    }
+    return false;
+  };
+
+  function bestLrclibRow(rows, variants, artistWords) {
+    if (!Array.isArray(rows)) return null;
+    const withText = rows.filter((x) => x && typeof x.plainLyrics === 'string' && x.plainLyrics.trim().length > 40);
+    const ok = withText.filter((x) => titleMatches(x.trackName, variants, artistWords));
+    return ok.find((x) => artistHit(x.artistName, artistWords)) || ok[0] || null;
+  }
+
+  async function fromLrclib(artist, variants, artistWords) {
+    const urls = [];
+    for (const v of variants) {
+      if (artist) urls.push('https://lrclib.net/api/search?track_name=' + encodeURIComponent(v) + '&artist_name=' + encodeURIComponent(artist));
+      urls.push('https://lrclib.net/api/search?q=' + encodeURIComponent(v + ' ' + artist));
+    }
+    let spent = 0;
+    for (const url of urls) {
+      if (spent >= 4) break;
+      spent++;
+      try {
+        const rows = await jget(url);
+        const row = bestLrclibRow(rows, variants, artistWords);
+        if (row) return { text: row.plainLyrics, source: 'LRCLIB', url: 'https://lrclib.net/' };
+      } catch (e) {
+        if (/429/.test(String(e && e.message))) break;   // over the per-IP limit: stop asking
+      }
+    }
+    return '';
+  }
+
+  async function megalobizLrc(id) {
+    const d = await jget('https://api.megalobiz.com/api/public/v1/lrc/' + id);
+    const lines = String(d && d.lrc || '').split('\n')
+      .map((l) => l.replace(/\[[^\]]*\]/g, '').trim())
+      .filter((l) => l.length > 0);
+    const text = lines.join('\n');
+    return text.length > 40 ? { text, source: 'Megalobiz', url: d.url || '' } : '';
+  }
+
+  function pickMegalobiz(rows, variants, artistWords) {
+    if (!Array.isArray(rows)) return null;
+    const ok = rows.filter((r) => r && r.id && titleMatches(r.title, variants, artistWords));
+    if (!ok.length) return null;
+    ok.sort((a, b) => (artistHit(b.artist, artistWords) - artistHit(a.artist, artistWords)) || ((Number(b.score) || 0) - (Number(a.score) || 0)));
+    return ok[0];
+  }
+
+  async function fromMegalobiz(artist, variants, artistWords) {
+    const seen = new Set();
+    const tries = [];
+    for (const v of variants) {
+      tries.push({ q: v + (artist ? ' ' + artist : '') });
+      if (v !== variants[0]) tries.push({ title: v, artist: artist || '' });
+    }
+    if (variants[0] && artist) tries.push({ title: variants[0], artist });
+    for (const q of tries) {
+      const key = JSON.stringify(q);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (seen.size > 4) break;
+      try {
+        const d = await jget('https://api.megalobiz.com/api/public/v1/search?' + new URLSearchParams(Object.assign({ limit: '6' }, q)).toString());
+        const row = pickMegalobiz((d && d.results) || [], variants, artistWords);
+        if (row) {
+          const got = await megalobizLrc(row.id);
+          if (got) return got;
+        }
+      } catch (e) {
+        if (/429/.test(String(e && e.message))) break;
+      }
+    }
+    return '';
+  }
 
   async function fetchLyrics(track) {
     const key = (track.title + '|' + track.artist).toLowerCase();
     if (lyricCache.has(key)) return lyricCache.get(key);
     const clean = stripExtras(track.title);
-    const tries = [
-      async () => {
-        const r = await fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent(track.artist) + '/' + encodeURIComponent(track.title));
-        if (!r.ok) return '';
-        const d = await r.json();
-        return d.lyrics || '';
-      },
-      async () => {
-        if (!clean || clean === track.title) return '';
-        const r = await fetch('https://api.lyrics.ovh/v1/' + encodeURIComponent(track.artist) + '/' + encodeURIComponent(clean));
-        if (!r.ok) return '';
-        const d = await r.json();
-        return d.lyrics || '';
-      },
-      async () => {
-        const r = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(track.title) + '&artist_name=' + encodeURIComponent(track.artist));
-        if (!r.ok) return '';
-        const rows = await r.json();
-        const row = Array.isArray(rows) ? rows.find((x) => x && x.plainLyrics) : null;
-        return row ? row.plainLyrics : '';
-      },
-      async () => {
-        const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(track.title + ' ' + track.artist));
-        if (!r.ok) return '';
-        const rows = await r.json();
-        if (!Array.isArray(rows)) return '';
-        const artist = norm(track.artist);
-        const row = rows.find((x) => x && x.plainLyrics && norm(String(x.artistName || '')) === artist) || rows.find((x) => x && x.plainLyrics);
-        return row ? row.plainLyrics : '';
-      },
-      async () => {
-        const r = await fetch('https://lrclib.net/api/search?track_name=' + encodeURIComponent(clean || track.title));
-        if (!r.ok) return '';
-        const rows = await r.json();
-        if (!Array.isArray(rows)) return '';
-        const title = norm(track.title);
-        const row = rows.find((x) => x && x.plainLyrics && norm(String(x.trackName || '')) === title);
-        return row ? row.plainLyrics : '';
-      }
+    const artist = stripExtras(track.artist);
+    const variants = [];
+    [track.title, clean, stripExtras(track.ytTitle || '')].forEach((v) => {
+      if (v && !variants.some((x) => norm(x) === norm(v))) variants.push(v);
+    });
+    const artistWords = new Set(tokenize(track.artist).map(stripAl).filter((t) => t.length > 1));
+    const chain = [
+      () => fromLyricsOvh(track.artist, track.title),
+      () => (clean && clean !== track.title ? fromLyricsOvh(track.artist, clean) : ''),
+      () => fromLrclib(artist, variants, artistWords),
+      () => fromMegalobiz(artist, variants, artistWords)
     ];
     let hit = null;
-    for (const t of tries) {
+    for (const step of chain) {
       try {
-        const plain = cleanLyrics(await t());
-        if (plain.length > 40) { hit = plain; break; }
-      } catch (e) { /* next route */ }
+        const got = await step();
+        const text = got && cleanLyrics(got.text);
+        if (text && text.length > 40) {
+          hit = { text, source: got.source, url: got.url || '' };
+          break;
+        }
+      } catch (e) { /* next source */ }
     }
     lyricCache.set(key, hit);
+    saveCache();
     return hit;
   }
 
@@ -302,6 +457,57 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     }
   }
 
+  function paintLyrics(track) {
+    fetchLyrics(track).then((got) => {
+      if (!currentTrack || currentTrack.id !== track.id) return;
+      $('lyricsState').textContent = '';
+      show($('lyricsState'), false);
+      if (got && got.text) {
+        $('lyrics').textContent = got.text;
+        show($('lyrics'), true);
+        show($('lyricsNone'), false);
+        const src = $('lyricsSrc');
+        src.textContent = '';
+        src.append('الكلمات من ' + got.source);
+        if (got.url) {
+          const a = document.createElement('a');
+          a.className = 'link';
+          a.href = got.url;
+          a.target = '_blank';
+          a.rel = 'noreferrer noopener';
+          a.textContent = ' — صفحة الكلمات';
+          src.append(a);
+        }
+        show(src, true);
+      } else {
+        show($('lyrics'), false);
+        show($('lyricsSrc'), false);
+        show($('lyricsNone'), true);
+      }
+    }).catch(() => {
+      $('lyricsState').textContent = '';
+      show($('lyricsState'), false);
+      show($('lyricsNone'), true);
+    });
+  }
+
+  // The first pass runs before YouTube answers, so it has no video title yet.
+  // When the video title arrives it is often the spelling these libraries hold.
+  let lyricRetry = '';
+  function retryLyrics(track) {
+    const key = (track.title + '|' + track.artist).toLowerCase();
+    if (lyricCache.get(key)) return;
+    if (lyricRetry === key) return;
+    lyricRetry = key;
+    lyricCache.delete(key);
+    $('lyricsState').textContent = 'بيدوّر على الكلمات…';
+    show($('lyricsState'), true);
+    paintLyrics(track);
+  }
+
+  // small hook so the lyric chain can be checked without the microphone-free UI
+  window.__lyrics = { fetchLyrics, lyricCache };
+
   function selectTrack(track) {
     currentTrack = track;
     $('pTitle').textContent = track.title;
@@ -313,6 +519,8 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(track.artist + ' ' + track.title);
     $('ytLink').href = yt;
     $('lyricsGoogle').href = 'https://www.google.com/search?q=' + encodeURIComponent(track.title + ' ' + track.artist + ' كلمات');
+    $('lyricsNoneName').textContent = track.artist ? ('«' + track.title + '» — ' + track.artist + '. ') : ('«' + track.title + '». ');
+    show($('lyricsSrc'), false);
     show($('lyrics'), false);
     show($('lyricsNone'), false);
     $('lyricsState').textContent = 'بيدوّر على الكلمات…';
@@ -331,23 +539,13 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     document.getElementById('ytBox').innerHTML = '';
     document.getElementById('ytBox').classList.add('hidden');
     startTrack(track);
-    resolveYouTube(track).then((videoId) => {
-      if (videoId && currentTrack && currentTrack.id === track.id) mountYouTube(videoId, track);
+    resolveYouTube(track).then((yt) => {
+      if (!yt || !currentTrack || currentTrack.id !== track.id) return;
+      track.ytTitle = (yt.title || '') + (yt.channel ? ' ' + yt.channel : '');
+      mountYouTube(yt.videoId, track);
+      retryLyrics(track);
     }).catch(() => {});
-    fetchLyrics(track).then((plain) => {
-      $('lyricsState').textContent = '';
-      show($('lyricsState'), false);
-      if (plain) {
-        $('lyrics').textContent = plain;
-        show($('lyrics'), true);
-      } else {
-        show($('lyricsNone'), true);
-      }
-    }).catch(() => {
-      $('lyricsState').textContent = '';
-      show($('lyricsState'), false);
-      show($('lyricsNone'), true);
-    });
+    paintLyrics(track);
   }
 
   function renderResults(tracks) {
