@@ -62,6 +62,8 @@ h2{font-size:17px;margin:22px 0 10px}
 footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-top:1px solid var(--hair);padding-top:14px}
   .btn.primary{display:inline-block;padding:12px 18px;border-radius:12px;background:var(--purple);color:#fff;text-decoration:none;font-weight:700}
   .btn.primary:active{opacity:.85}
+.go.full{width:100%;margin-top:12px;background:var(--purple)}
+.go.full[disabled]{opacity:.6}
 </style>
 </head>
 <body>
@@ -95,7 +97,9 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
       </div>
       <div class="bar"><span id="pBar"></span></div>
       <p class="fine" id="pNote"></p>
-      <a class="link" id="ytLink" target="_blank" rel="noreferrer noopener">اسمع الأغنية كاملة على يوتيوب</a>
+      <button class="go full" id="fullBtn" type="button">شغّل الأغنية كاملة من يوتيوب (حوالي ١٥ ميجا)</button>
+      <p class="fine" id="fullNote"></p>
+      <a class="link" id="ytLink" target="_blank" rel="noreferrer noopener">أو افتحها على يوتيوب في نافذة لوحدها</a>
     </div>
 
     <div id="lyricsBox" class="hidden">
@@ -198,8 +202,8 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     frame.title = track.title + ' - ' + track.artist;
     box.append(frame);
     box.classList.remove('hidden');
-    document.getElementById('pNote').textContent = 'الأغنية كاملة بتشتغل من يوتيوب جوه الصفحة.';
-    document.getElementById('ytLink').textContent = 'افتحها على يوتيوب في نافذة لوحدها';
+    document.getElementById('pNote').textContent = 'الأغنية كاملة شغالة من يوتيوب جوه الصفحة.';
+    document.getElementById('ytLink').textContent = 'أو افتحها على يوتيوب في نافذة لوحدها';
     audio.pause();
   }
 
@@ -457,6 +461,42 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     }
   }
 
+  // Nothing from YouTube loads until she asks: the preview and the lyrics are
+  // the default, and the full song is one tap with its cost written on it.
+  function resetFull(track) {
+    const btn = $('fullBtn');
+    btn.disabled = false;
+    btn.classList.remove('hidden');
+    btn.textContent = 'شغّل الأغنية كاملة من يوتيوب (حوالي ١٥ ميجا)';
+    $('fullNote').textContent = 'المقطع اللي فوق ٣٠ ثانية وخفيف. الأغنية الكاملة بتشغّل مشغّل يوتيوب، وده بياخد حوالي ١٥ ميجا من النت.';
+    $('ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(track.artist + ' ' + track.title);
+  }
+
+  async function loadFullSong() {
+    const track = currentTrack;
+    if (!track) return;
+    const btn = $('fullBtn');
+    btn.disabled = true;
+    btn.textContent = 'بجيب الأغنية الكاملة…';
+    $('fullNote').textContent = '';
+    let yt = null;
+    try {
+      yt = await resolveYouTube(track);
+    } catch (e) { yt = null; }
+    if (!currentTrack || currentTrack.id !== track.id) return;
+    if (!yt) {
+      btn.disabled = false;
+      btn.textContent = 'شغّل الأغنية كاملة من يوتيوب (حوالي ١٥ ميجا)';
+      $('fullNote').textContent = 'مش لاقي الأغنية الكاملة دلوقتي. جرّب تاني، أو افتحها على يوتيوب من اللينك تحت.';
+      return;
+    }
+    track.ytTitle = (yt.title || '') + (yt.channel ? ' ' + yt.channel : '');
+    mountYouTube(yt.videoId, track);
+    btn.classList.add('hidden');
+    $('fullNote').textContent = 'الأغنية الكاملة شغالة من يوتيوب. ده بيستخدم نت أكتر من المقطع.';
+    retryLyrics(track);
+  }
+
   function paintLyrics(track) {
     fetchLyrics(track).then((got) => {
       if (!currentTrack || currentTrack.id !== track.id) return;
@@ -507,6 +547,7 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
 
   // small hook so the lyric chain can be checked without the microphone-free UI
   window.__lyrics = { fetchLyrics, lyricCache };
+  window.__music = { select: (t) => selectTrack(t), full: () => loadFullSong() };
 
   function selectTrack(track) {
     currentTrack = track;
@@ -539,12 +580,7 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     document.getElementById('ytBox').innerHTML = '';
     document.getElementById('ytBox').classList.add('hidden');
     startTrack(track);
-    resolveYouTube(track).then((yt) => {
-      if (!yt || !currentTrack || currentTrack.id !== track.id) return;
-      track.ytTitle = (yt.title || '') + (yt.channel ? ' ' + yt.channel : '');
-      mountYouTube(yt.videoId, track);
-      retryLyrics(track);
-    }).catch(() => {});
+    resetFull(track);
     paintLyrics(track);
   }
 
@@ -604,6 +640,7 @@ footer{color:var(--ink2);font-size:13px;line-height:1.8;margin-top:26px;border-t
     }
   }
 
+  $('fullBtn').addEventListener('click', loadFullSong);
   $('searchBtn').addEventListener('click', () => runSearch());
   $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });
   ['عمرو دياب', 'فيروز', 'Adele'].forEach((s) => {
